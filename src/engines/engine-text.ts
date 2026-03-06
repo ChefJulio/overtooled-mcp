@@ -231,7 +231,7 @@ function parseLine(line: string, delimiter: string): string[] {
 }
 
 function parseCSV(text: string, delimiter: string): Record<string, unknown>[] {
-  const lines = text.split("\n").filter(l => l.trim());
+  const lines = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n").filter(l => l.trim());
   if (lines.length < 1) throw new Error("CSV/TSV must have at least a header row");
   const headers = parseLine(lines[0], delimiter);
   if (lines.length < 2) return [];

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<root>
+  <item>
+    <name>Alice</name>
+    <age>30</age>
+    <active>true</active>
+  </item>
+  <item>
+    <name>Bob</name>
+    <age>25</age>
+    <active>false</active>
+  </item>
+  <item>
+    <name>Charlie</name>
+    <age>35</age>
+    <active>true</active>
+  </item>
+</root>
