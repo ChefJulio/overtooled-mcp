@@ -10,6 +10,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { detectFormat } from "../utils/mime.js";
 import { detectByMagicBytes, computeEntropy } from "../utils/magic-bytes.js";
 import { getCategory } from "../registry/format-registry.js";
+import { validatePath } from "../utils/validate.js";
 
 export function registerAnalyzeFile(server: McpServer) {
   server.tool(
@@ -21,6 +22,7 @@ export function registerAnalyzeFile(server: McpServer) {
     },
     async ({ input_path, include_exif }) => {
       try {
+        validatePath(input_path);
         const fileStat = await stat(input_path);
         if (!fileStat.isFile()) {
           return errorResult("NOT_A_FILE", `${input_path} is not a regular file`);
@@ -79,7 +81,7 @@ export function registerAnalyzeFile(server: McpServer) {
                 const exifData = parseExifBuffer(meta.exif);
                 result.exif = exifData;
               } catch {
-                // EXIF parsing failed silently
+                result.exifNote = "EXIF data present but could not be fully parsed";
               }
             }
           } catch (e: unknown) {
@@ -142,7 +144,7 @@ export function registerAnalyzeFile(server: McpServer) {
                   result.topLevelKeys = Object.keys(parsed);
                 }
               } catch {
-                // Invalid JSON
+                result.jsonNote = "File has .json extension but contains invalid JSON";
               }
             }
           } catch {

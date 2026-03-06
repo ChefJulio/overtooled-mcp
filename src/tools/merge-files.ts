@@ -9,6 +9,7 @@ import path from "node:path";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { detectFormat } from "../utils/mime.js";
 import { getCategory } from "../registry/format-registry.js";
+import { validatePath, validatePaths, checkFileSize } from "../utils/validate.js";
 
 export function registerMergeFiles(server: McpServer) {
   server.tool(
@@ -28,9 +29,14 @@ export function registerMergeFiles(server: McpServer) {
     },
     async ({ input_paths, output_path, mode, options }) => {
       try {
-        // Validate all input files exist
+        // Validate paths
+        validatePaths(input_paths);
+        validatePath(output_path);
+
+        // Validate all input files exist and check sizes
         for (const p of input_paths) {
           await access(p, constants.R_OK);
+          await checkFileSize(p);
         }
 
         // Detect mode if auto

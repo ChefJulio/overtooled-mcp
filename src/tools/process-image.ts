@@ -7,6 +7,7 @@ import { z } from "zod";
 import { access, constants } from "node:fs/promises";
 import path from "node:path";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { validatePath, checkFileSize } from "../utils/validate.js";
 
 type Sharp = typeof import("sharp");
 let _sharp: Sharp | null = null;
@@ -51,7 +52,10 @@ export function registerProcessImage(server: McpServer) {
     },
     async ({ input_path, output_path, operations }) => {
       try {
+        validatePath(input_path);
+        if (output_path) validatePath(output_path);
         await access(input_path, constants.R_OK);
+        await checkFileSize(input_path, "image");
         const sharp = await getSharp();
 
         let pipeline = sharp(input_path);

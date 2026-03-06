@@ -53,7 +53,12 @@ export async function probeMedia(filePath: string): Promise<MediaInfo> {
     filePath,
   ], { timeout: 30_000 });
 
-  const data = JSON.parse(stdout);
+  let data: any;
+  try {
+    data = JSON.parse(stdout);
+  } catch {
+    throw new Error(`ffprobe returned invalid JSON for: ${filePath}`);
+  }
   const streams: StreamInfo[] = [];
   let hasAudio = false;
   let hasVideo = false;

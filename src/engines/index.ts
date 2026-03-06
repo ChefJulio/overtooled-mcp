@@ -7,6 +7,9 @@ import path from "node:path";
 import { getCategory, buildOutputFilename } from "../registry/format-registry.js";
 import type { ConversionResult, ConversionOptions } from "../registry/types.js";
 
+// Categories where ffmpeg writes directly to disk (no RAM buffering)
+const DIRECT_WRITE_CATEGORIES = new Set(["audio", "video"]);
+
 export async function convertFile(
   inputPath: string,
   inputFormat: string,
@@ -18,6 +21,10 @@ export async function convertFile(
   const outputCategory = getCategory(outputFormat);
 
   let result: { data: Buffer; filename: string; metadata: Record<string, unknown> };
+
+  // Determine output path early so ffmpeg engines can write directly
+  const buildFinalPath = (filename: string) =>
+    outputPath || path.join(path.dirname(inputPath), filename);
 
   // PDF hub: anything involving 'document' category routes to PDF engine
   if (inputCategory === "document" || outputCategory === "document") {
@@ -32,12 +39,14 @@ export async function convertFile(
       }
       case "audio": {
         const engine = await import("./engine-audio.js");
-        result = await engine.convert(inputPath, inputFormat, outputFormat, options);
+        const outputFilename = buildOutputFilename(inputPath.split(/[\\/]/).pop() || "audio", outputFormat);
+        result = await engine.convert(inputPath, inputFormat, outputFormat, options, buildFinalPath(outputFilename));
         break;
       }
       case "video": {
         const engine = await import("./engine-video.js");
-        result = await engine.convert(inputPath, inputFormat, outputFormat, options);
+        const outputFilename = buildOutputFilename(inputPath.split(/[\\/]/).pop() || "video", outputFormat);
+        result = await engine.convert(inputPath, inputFormat, outputFormat, options, buildFinalPath(outputFilename));
         break;
       }
       case "text": {
@@ -50,21 +59,21 @@ export async function convertFile(
     }
   }
 
-  // Determine output path
-  const finalOutputPath = outputPath || path.join(
-    path.dirname(inputPath),
-    result.filename
-  );
+  const finalOutputPath = buildFinalPath(result.filename);
 
-  // Write the output file
-  await writeFile(finalOutputPath, result.data);
+  // Audio/video engines write directly to disk; others need writeFile
+  if (!DIRECT_WRITE_CATEGORIES.has(inputCategory || "")) {
+    await writeFile(finalOutputPath, result.data);
+  }
+
+  const outputSize = (result.metadata.convertedSize as number) || result.data.length;
 
   return {
-    outputPath: finalOutputPath,
+    outputPath: (result.metadata.outputPath as string) || finalOutputPath,
     inputFormat,
     outputFormat,
     inputSize: (result.metadata.originalSize as number) || 0,
-    outputSize: result.data.length,
+    outputSize,
     metadata: result.metadata,
   };
 }

@@ -6,7 +6,8 @@ import { z } from "zod";
 import { access, constants } from "node:fs/promises";
 import { convertFile } from "../engines/index.js";
 import { detectFormat, resolveFormat } from "../utils/mime.js";
-import { FORMATS, CONVERSION_MAP, canConvert } from "../registry/format-registry.js";
+import { FORMATS, CONVERSION_MAP, canConvert, getCategory } from "../registry/format-registry.js";
+import { validatePath, checkFileSize } from "../utils/validate.js";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
 export function registerConvertFile(server: McpServer) {
@@ -22,11 +23,16 @@ export function registerConvertFile(server: McpServer) {
     },
     async ({ input_path, output_format, output_path, options }) => {
       try {
+        // Validate paths
+        validatePath(input_path);
+        if (output_path) validatePath(output_path);
+
         // Validate input file exists
         await access(input_path, constants.R_OK);
 
-        // Detect input format
+        // Detect input format and check size
         const inputFormat = detectFormat(input_path);
+        await checkFileSize(input_path, getCategory(inputFormat) || undefined);
         if (inputFormat === "application/octet-stream") {
           return {
             content: [{ type: "text" as const, text: JSON.stringify({

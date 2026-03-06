@@ -7,6 +7,7 @@ import { writeFile } from "node:fs/promises";
 import { resolve, dirname } from "node:path";
 import { stat } from "node:fs/promises";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { validatePath } from "../utils/validate.js";
 
 // ---------------------------------------------------------------------------
 // Text generators (ported from Overtooled's lorem-ipsum core tool)
@@ -417,6 +418,16 @@ async function generateVideo(
 }
 
 // ---------------------------------------------------------------------------
+// Validation helpers
+// ---------------------------------------------------------------------------
+
+const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
+
+function validateHexColor(color: string, fallback: string): string {
+  return HEX_COLOR_RE.test(color) ? color : fallback;
+}
+
+// ---------------------------------------------------------------------------
 // Tool registration
 // ---------------------------------------------------------------------------
 
@@ -467,14 +478,14 @@ OUTPUT: Returns { outputPath, type, size, sizeHuman, ...type-specific metadata }
       // --- Text options ---
       text_mode: z.enum(["paragraphs", "sentences", "words"]).optional()
         .describe("(type=text) Unit of generation. 'paragraphs' gives multi-sentence blocks separated by blank lines. Default: paragraphs."),
-      text_count: z.number().optional()
+      text_count: z.number().min(1).max(1000).optional()
         .describe("(type=text) How many paragraphs/sentences/words to generate. Default: 3. Max: 1000."),
 
       // --- Image options ---
-      width: z.number().optional().describe(
+      width: z.number().min(1).optional().describe(
         "(type=image|video) Width in pixels. Image max: 4096, default: 800. Video max: 1920, default: 640. Video dimensions are rounded up to even numbers (codec requirement)."
       ),
-      height: z.number().optional().describe(
+      height: z.number().min(1).optional().describe(
         "(type=image|video) Height in pixels. Image max: 4096, default: 600. Video max: 1080, default: 480."
       ),
       bg_color: z.string().optional().describe(
@@ -494,11 +505,11 @@ OUTPUT: Returns { outputPath, type, size, sizeHuman, ...type-specific metadata }
       // --- Audio options ---
       audio_type: z.enum(["tone", "noise", "chirp", "silence"]).optional()
         .describe("(type=audio) What to generate. 'tone' = steady pitch (set frequency + waveform). 'noise' = white noise. 'chirp' = frequency sweep 200Hz->8kHz. 'silence' = empty audio. Default: tone."),
-      frequency: z.number().optional()
+      frequency: z.number().min(20).max(20000).optional()
         .describe("(type=audio, audio_type=tone) Frequency in Hz. 440 = concert A. Range: 20-20000. Default: 440."),
-      duration: z.number().optional()
+      duration: z.number().min(0.1).max(30).optional()
         .describe("(type=audio|video) Duration in seconds. Default: 3. Max: 30."),
-      sample_rate: z.number().optional()
+      sample_rate: z.number().min(8000).max(96000).optional()
         .describe("(type=audio) Sample rate in Hz. 44100 = CD quality, 48000 = professional. Default: 44100."),
       waveform: z.enum(["sine", "square", "sawtooth", "triangle"]).optional()
         .describe("(type=audio, audio_type=tone) Wave shape. 'sine' = pure/smooth, 'square' = buzzy/retro, 'sawtooth' = bright/harsh, 'triangle' = soft/muted. Default: sine."),
@@ -506,7 +517,7 @@ OUTPUT: Returns { outputPath, type, size, sizeHuman, ...type-specific metadata }
       // --- Video options ---
       video_format: z.enum(["mp4", "webm"]).optional()
         .describe("(type=video) Output container format. 'mp4' uses H.264 codec, 'webm' uses VP9. Default: mp4."),
-      fps: z.number().optional()
+      fps: z.number().min(1).max(60).optional()
         .describe("(type=video) Frames per second. Common values: 24 (film), 30 (standard), 60 (smooth). Default: 30. Max: 60."),
       video_pattern: z.enum(["solid", "counter", "gradient", "bars"]).optional()
         .describe("(type=video) Visual pattern. 'solid' = flat color with WxH label. 'counter' = frame number overlay. 'gradient' = cycling hue animation. 'bars' = SMPTE color bars (broadcast test pattern). Default: solid."),
@@ -516,12 +527,13 @@ OUTPUT: Returns { outputPath, type, size, sizeHuman, ...type-specific metadata }
         .describe("(type=data) Output format. 'json' = array of objects, pretty-printed. 'csv' = header row + data rows. Default: json."),
       data_preset: z.enum(["user-profile", "address-book", "employee-list", "products"]).optional()
         .describe("(type=data) Schema preset. 'user-profile' = firstName, lastName, email, phone, dateOfBirth. 'address-book' = fullName, email, phone, streetAddress, city, state, zipCode. 'employee-list' = fullName, email, companyName, jobTitle, phone. 'products' = uuid, companyName, number, boolean. Default: user-profile."),
-      row_count: z.number().optional()
+      row_count: z.number().min(1).max(1000).optional()
         .describe("(type=data) Number of rows/records to generate. Default: 10. Max: 1000."),
     },
     async (params) => {
       try {
         const { type, output_path } = params;
+        validatePath(output_path);
         let fileBuffer: Buffer;
         let summary: Record<string, unknown>;
 
@@ -542,8 +554,8 @@ OUTPUT: Returns { outputPath, type, size, sizeHuman, ...type-specific metadata }
             const q = params.quality || 92;
             const result = await generateImage(
               w, h,
-              params.bg_color || "#cccccc",
-              params.text_color || "#666666",
+              validateHexColor(params.bg_color || "#cccccc", "#cccccc"),
+              validateHexColor(params.text_color || "#666666", "#666666"),
               params.label,
               fmt, q
             );
@@ -605,8 +617,8 @@ OUTPUT: Returns { outputPath, type, size, sizeHuman, ...type-specific metadata }
 
             const result = await generateVideo(
               w, h, dur, videoFps,
-              params.bg_color || "#336699",
-              params.text_color || "#ffffff",
+              validateHexColor(params.bg_color || "#336699", "#336699"),
+              validateHexColor(params.text_color || "#ffffff", "#ffffff"),
               vpattern, vfmt, output_path
             );
 
