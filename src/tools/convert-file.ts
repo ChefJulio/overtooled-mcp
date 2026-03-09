@@ -16,7 +16,7 @@ export function registerConvertFile(server: McpServer) {
     "Convert a file from one format to another. Supports images, audio, video, documents, and structured data. All processing happens locally.",
     {
       input_path: z.string().describe("Absolute path to the source file"),
-      output_format: z.string().describe("Target format as MIME type (e.g. 'image/png') or extension (e.g. 'png')"),
+      output_format: z.string().describe("Target format as extension (e.g. 'png', 'mp3', 'mp4') or MIME type (e.g. 'image/png'). For Opus audio use 'opus' or 'audio/opus' (not 'ogg'). Same-format conversion is allowed for re-encoding."),
       output_path: z.string().optional().describe("Output file path. If omitted, writes next to input with new extension"),
       options: z.record(z.union([z.string(), z.number(), z.boolean()])).optional()
         .describe("Format-specific options (e.g. { quality: 80 } for JPEG, { bitrate: '320' } for MP3)"),

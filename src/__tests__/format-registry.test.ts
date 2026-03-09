@@ -40,7 +40,7 @@ describe("format-registry", () => {
       const targets = CONVERSION_MAP["image/png"];
       expect(targets).toContain("image/jpeg");
       expect(targets).toContain("image/webp");
-      expect(targets).not.toContain("image/png"); // no self-conversion for images
+      expect(targets).toContain("image/png"); // same-format allowed (re-encode/recompress)
     });
 
     it("maps CSV to other structured formats", () => {

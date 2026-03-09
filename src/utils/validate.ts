@@ -10,17 +10,20 @@ import { stat } from "node:fs/promises";
  * Only absolute paths are accepted.
  */
 export function validatePath(filePath: string): void {
-  const resolved = path.resolve(filePath);
-  const normalized = path.normalize(filePath);
-
-  // Block ".." anywhere in the path
-  if (normalized.includes("..")) {
-    throw new Error(`Path traversal detected: "${filePath}" contains ".." segments`);
-  }
-
   // Must be absolute
   if (!path.isAbsolute(filePath)) {
     throw new Error(`Path must be absolute: "${filePath}"`);
+  }
+
+  // Block ".." in the raw input (before normalize can resolve it away)
+  if (filePath.includes("..")) {
+    throw new Error(`Path traversal detected: "${filePath}" contains ".." segments`);
+  }
+
+  // Double-check after normalization
+  const normalized = path.normalize(filePath);
+  if (normalized.includes("..")) {
+    throw new Error(`Path traversal detected: "${filePath}" resolves to a path with ".." segments`);
   }
 }
 
@@ -42,7 +45,7 @@ const SIZE_LIMITS: Record<string, number> = {
   default: 500 * 1024 * 1024,  // 500 MB
 };
 
-function formatBytes(bytes: number): string {
+export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;

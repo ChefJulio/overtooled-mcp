@@ -3,6 +3,7 @@
 // ---------------------------------------------------------------------------
 
 import { readFile } from "node:fs/promises";
+import path from "node:path";
 import { buildOutputFilename } from "../registry/format-registry.js";
 import type { ConversionOptions } from "../registry/types.js";
 
@@ -29,7 +30,7 @@ export async function convert(
 ): Promise<{ data: Buffer; filename: string; metadata: Record<string, unknown> }> {
   const sharp = await getSharp();
   const inputBuf = await readFile(inputPath);
-  const originalName = inputPath.split(/[\\/]/).pop() || "image";
+  const originalName = path.basename(inputPath);
 
   let pipeline = sharp(inputBuf);
 

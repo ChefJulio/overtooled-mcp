@@ -4,10 +4,56 @@
 
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import path from "node:path";
+import { existsSync } from "node:fs";
 import { findFfmpeg } from "./ffmpeg.js";
+import which from "which";
 
 const execFileAsync = promisify(execFile);
+
+let cachedFfprobePath: string | null = null;
+
+async function findFfprobe(): Promise<string> {
+  if (cachedFfprobePath) return cachedFfprobePath;
+
+  // 1. Try ffprobe-static (bundled binary)
+  try {
+    const mod = await import("ffprobe-static");
+    const probePath = String((mod.default as any)?.path ?? (mod as any).path ?? mod.default ?? mod);
+    if (probePath && existsSync(probePath)) {
+      cachedFfprobePath = probePath;
+      return cachedFfprobePath;
+    }
+  } catch {
+    // Not installed
+  }
+
+  // 2. Try system ffprobe
+  try {
+    const systemPath = await which("ffprobe");
+    if (systemPath) {
+      cachedFfprobePath = systemPath;
+      return cachedFfprobePath;
+    }
+  } catch {
+    // Not in PATH
+  }
+
+  // 3. Try deriving from ffmpeg path
+  try {
+    const ffmpegPath = await findFfmpeg();
+    const derived = ffmpegPath.replace(/ffmpeg(\.exe)?$/i, "ffprobe$1");
+    if (existsSync(derived)) {
+      cachedFfprobePath = derived;
+      return cachedFfprobePath;
+    }
+  } catch {
+    // ffmpeg not found either
+  }
+
+  throw new Error(
+    "ffprobe not found. Install ffprobe-static (npm install ffprobe-static) or ensure ffprobe is in your PATH."
+  );
+}
 
 export interface MediaInfo {
   duration?: number;
@@ -41,9 +87,7 @@ interface StreamInfo {
 }
 
 export async function probeMedia(filePath: string): Promise<MediaInfo> {
-  const ffmpegPath = await findFfmpeg();
-  // ffprobe is typically alongside ffmpeg
-  const ffprobePath = ffmpegPath.replace(/ffmpeg(\.exe)?$/i, "ffprobe$1");
+  const ffprobePath = await findFfprobe();
 
   const { stdout } = await execFileAsync(ffprobePath, [
     "-v", "quiet",

@@ -10,7 +10,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { detectFormat } from "../utils/mime.js";
 import { detectByMagicBytes, computeEntropy } from "../utils/magic-bytes.js";
 import { getCategory } from "../registry/format-registry.js";
-import { validatePath } from "../utils/validate.js";
+import { validatePath, formatBytes } from "../utils/validate.js";
 
 export function registerAnalyzeFile(server: McpServer) {
   server.tool(
@@ -51,7 +51,7 @@ export function registerAnalyzeFile(server: McpServer) {
           file: fileName,
           path: input_path,
           size: fileStat.size,
-          sizeHuman: formatSize(fileStat.size),
+          sizeHuman: formatBytes(fileStat.size),
           format: detectedFormat,
           category: category || "unknown",
           created: fileStat.birthtime.toISOString(),
@@ -170,12 +170,7 @@ function errorResult(code: string, message: string) {
   };
 }
 
-function formatSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-  return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GB`;
-}
+
 
 function formatDuration(seconds: number): string {
   const h = Math.floor(seconds / 3600);

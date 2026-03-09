@@ -39,13 +39,13 @@ export async function convertFile(
       }
       case "audio": {
         const engine = await import("./engine-audio.js");
-        const outputFilename = buildOutputFilename(inputPath.split(/[\\/]/).pop() || "audio", outputFormat);
+        const outputFilename = buildOutputFilename(path.basename(inputPath), outputFormat);
         result = await engine.convert(inputPath, inputFormat, outputFormat, options, buildFinalPath(outputFilename));
         break;
       }
       case "video": {
         const engine = await import("./engine-video.js");
-        const outputFilename = buildOutputFilename(inputPath.split(/[\\/]/).pop() || "video", outputFormat);
+        const outputFilename = buildOutputFilename(path.basename(inputPath), outputFormat);
         result = await engine.convert(inputPath, inputFormat, outputFormat, options, buildFinalPath(outputFilename));
         break;
       }

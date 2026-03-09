@@ -40,7 +40,7 @@ export function registerProcessImage(server: McpServer) {
         width: z.number().optional().describe("Target width in pixels (resize)"),
         height: z.number().optional().describe("Target height in pixels (resize)"),
         fit: z.enum(["cover", "contain", "fill", "inside", "outside"]).optional()
-          .describe("How to fit the image into the target dimensions (resize, default: inside)"),
+          .describe("How to fit the image into the target dimensions (resize, default: inside). 'inside' preserves aspect ratio so output may be smaller than requested. Use 'fill' to force exact dimensions (stretches), or 'cover' to crop to exact dimensions."),
         quality: z.number().min(1).max(100).optional()
           .describe("Output quality 1-100 (compress/format, default: 80)"),
         angle: z.number().optional().describe("Rotation angle in degrees (rotate)"),
@@ -108,9 +108,8 @@ export function registerProcessImage(server: McpServer) {
               break;
 
             case "strip_metadata":
-              pipeline = pipeline.withMetadata({});
-              // Actually, to strip we need to NOT call withMetadata
-              // sharp strips by default unless withMetadata is called
+              // sharp strips metadata by default; no call needed.
+              // Just ensure withMetadata() is NOT called later.
               break;
 
             case "format":

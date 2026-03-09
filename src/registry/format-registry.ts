@@ -176,7 +176,7 @@ const DOCUMENT_INPUTS = [
 export const CONVERSION_MAP: Record<string, string[]> = {};
 
 IMAGE_INPUTS.forEach(src => {
-  CONVERSION_MAP[src] = IMAGE_OUTPUTS.filter(t => t !== src);
+  CONVERSION_MAP[src] = [...IMAGE_OUTPUTS];
 });
 
 AUDIO_INPUTS.forEach(src => {

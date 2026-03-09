@@ -5,6 +5,7 @@
 // ---------------------------------------------------------------------------
 
 import { readFile } from "node:fs/promises";
+import path from "node:path";
 import { buildOutputFilename } from "../registry/format-registry.js";
 import type { ConversionOptions } from "../registry/types.js";
 
@@ -48,7 +49,7 @@ export async function convert(
   outputFormat: string,
   options: ConversionOptions = {}
 ): Promise<{ data: Buffer; filename: string; metadata: Record<string, unknown> }> {
-  const originalName = inputPath.split(/[\\/]/).pop() || "file";
+  const originalName = path.basename(inputPath);
   const isXlsxInput = inputFormat === XLSX_MIME;
 
   // Markup-to-markup conversions (string transforms, no structured parsing)
@@ -116,7 +117,7 @@ export async function convert(
 // Parsers: text -> JS object/array
 // ---------------------------------------------------------------------------
 
-async function parseToJS(text: string, format: string, options: ConversionOptions = {}): Promise<unknown> {
+export async function parseToJS(text: string, format: string, options: ConversionOptions = {}): Promise<unknown> {
   switch (format) {
     case "text/json":
       return JSON.parse(text);

@@ -20,7 +20,7 @@ export async function convert(
   finalOutputPath?: string,
 ): Promise<{ data: Buffer; filename: string; metadata: Record<string, unknown> }> {
   const ffmpegPath = await findFfmpeg();
-  const originalName = inputPath.split(/[\\/]/).pop() || "video";
+  const originalName = path.basename(inputPath);
   const outputFilename = buildOutputFilename(originalName, outputFormat);
   // Write to a temp location next to input, then move to final path
   // Use a temp suffix to avoid collision when input and output share the same name
@@ -50,6 +50,12 @@ export async function convert(
   const resolvedPath = finalOutputPath || tempPath;
   const outputStat = await stat(resolvedPath);
 
+  // Report the actual encoder used for this output format
+  const isWebm = outputFormat === "video/webm";
+  const isGif = outputFormat === "video/gif";
+  const actualEncoder = isGif ? "gif" : isWebm ? "libvpx-vp9" : hwEncoder.h264;
+  const actualHwAccel = isGif ? false : isWebm ? false : hwEncoder.isHardware;
+
   return {
     data: Buffer.alloc(0), // not used — dispatcher uses outputPath directly
     filename: outputFilename,
@@ -57,8 +63,8 @@ export async function convert(
       originalSize: inputStat.size,
       convertedSize: outputStat.size,
       outputPath: resolvedPath,
-      encoder: hwEncoder.h264,
-      hardwareAccelerated: hwEncoder.isHardware,
+      encoder: actualEncoder,
+      hardwareAccelerated: actualHwAccel,
     },
   };
 }

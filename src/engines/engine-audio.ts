@@ -20,7 +20,7 @@ export async function convert(
   finalOutputPath?: string,
 ): Promise<{ data: Buffer; filename: string; metadata: Record<string, unknown> }> {
   const ffmpegPath = await findFfmpeg();
-  const originalName = inputPath.split(/[\\/]/).pop() || "audio";
+  const originalName = path.basename(inputPath);
   const outputFilename = buildOutputFilename(originalName, outputFormat);
   // Use a temp suffix to avoid collision when input and output share the same name
   const tempFilename = outputFilename.replace(/\.([^.]+)$/, `.tmp.$1`);

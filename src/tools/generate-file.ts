@@ -7,7 +7,7 @@ import { writeFile } from "node:fs/promises";
 import { resolve, dirname } from "node:path";
 import { stat } from "node:fs/promises";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { validatePath } from "../utils/validate.js";
+import { validatePath, formatBytes } from "../utils/validate.js";
 
 // ---------------------------------------------------------------------------
 // Text generators (ported from Overtooled's lorem-ipsum core tool)
@@ -629,11 +629,7 @@ OUTPUT: Returns { outputPath, type, size, sizeHuman, ...type-specific metadata }
                 type: "video", format: vfmt, pattern: vpattern,
                 width: w, height: h, duration: dur, fps: videoFps,
                 size: result.size,
-                sizeHuman: result.size < 1024
-                  ? `${result.size} B`
-                  : result.size < 1048576
-                    ? `${(result.size / 1024).toFixed(1)} KB`
-                    : `${(result.size / 1048576).toFixed(1)} MB`,
+                sizeHuman: formatBytes(result.size),
               }) }],
             };
           }
@@ -682,11 +678,7 @@ OUTPUT: Returns { outputPath, type, size, sizeHuman, ...type-specific metadata }
           content: [{ type: "text" as const, text: JSON.stringify({
             outputPath: output_path,
             ...summary,
-            sizeHuman: fileStat.size < 1024
-              ? `${fileStat.size} B`
-              : fileStat.size < 1048576
-                ? `${(fileStat.size / 1024).toFixed(1)} KB`
-                : `${(fileStat.size / 1048576).toFixed(1)} MB`,
+            sizeHuman: formatBytes(fileStat.size),
           }) }],
         };
       } catch (err: unknown) {

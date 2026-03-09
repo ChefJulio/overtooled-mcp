@@ -38,5 +38,24 @@ describe("mime utilities", () => {
     it("strips leading dot", () => {
       expect(resolveFormat(".json")).toBe("text/json");
     });
+
+    it("resolves ogg to output-capable audio/opus (not input-only audio/ogg)", () => {
+      expect(resolveFormat("ogg")).toBe("audio/opus");
+    });
+
+    it("resolves opus alias to audio/opus", () => {
+      expect(resolveFormat("opus")).toBe("audio/opus");
+    });
+
+    it("resolves standard MIME aliases to registry keys", () => {
+      expect(resolveFormat("audio/mpeg")).toBe("audio/mp3");
+      expect(resolveFormat("application/json")).toBe("text/json");
+      expect(resolveFormat("application/xml")).toBe("text/xml");
+      expect(resolveFormat("text/tab-separated-values")).toBe("text/tsv");
+      expect(resolveFormat("audio/x-wav")).toBe("audio/wav");
+      expect(resolveFormat("audio/mp4")).toBe("audio/m4a");
+      expect(resolveFormat("application/x-yaml")).toBe("text/yaml");
+      expect(resolveFormat("audio/ogg")).toBe("audio/opus");
+    });
   });
 });

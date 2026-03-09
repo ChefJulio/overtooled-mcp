@@ -16,7 +16,7 @@ export async function convert(
   outputFormat: string,
   options: ConversionOptions = {}
 ): Promise<{ data: Buffer; filename: string; metadata: Record<string, unknown> }> {
-  const originalName = inputPath.split(/[\\/]/).pop() || "document";
+  const originalName = path.basename(inputPath);
   const inputBuf = await readFile(inputPath);
 
   // PDF -> something
@@ -299,12 +299,6 @@ async function structuredDataToPdf(
   inputFormat: string,
   options: ConversionOptions
 ): Promise<void> {
-  // Import text engine to parse the data
-  const textEngine = await import("./engine-text.js");
-
-  // Write to a temp file, convert to JSON, then render
-  // Simpler: just parse inline
-  const text = inputFormat === XLSX_MIME ? "" : inputBuf.toString("utf-8");
   let jsonStr: string;
 
   if (inputFormat === XLSX_MIME) {
@@ -314,17 +308,15 @@ async function structuredDataToPdf(
     const data = sheetName ? XLSX.utils.sheet_to_json(wb.Sheets[sheetName]) : [];
     jsonStr = JSON.stringify(data, null, 2);
   } else {
-    jsonStr = text;
-    // If not already JSON, try to display as-is
-    if (inputFormat !== "text/json") {
-      try {
-        // Parse to verify it's valid, then pretty-print
-        const parsed = JSON.parse(text);
-        jsonStr = JSON.stringify(parsed, null, 2);
-      } catch {
-        // Not JSON, just use raw text
-        jsonStr = text;
-      }
+    const text = inputBuf.toString("utf-8");
+    if (inputFormat === "text/json") {
+      // Already JSON -- pretty-print
+      jsonStr = JSON.stringify(JSON.parse(text), null, 2);
+    } else {
+      // Parse CSV/YAML/XML/TOML/INI/TSV via the text engine, then pretty-print
+      const { parseToJS } = await import("./engine-text.js");
+      const parsed = await parseToJS(text, inputFormat, options);
+      jsonStr = JSON.stringify(parsed, null, 2);
     }
   }
 
